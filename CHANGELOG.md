@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The bundled catalog follows cuvis-ai v0.22.10 (was v0.22.6). rfdetr, steervit and patchcore pin the plugin releases that dropped their copies of cuvis-ai built-ins: rfdetr v0.6.0 (with `RFDETRMapMetric`), steervit v0.4.0 (`SteerViTExtractor` only) and patchcore v0.5.1 (`PatchCoreDetector` only), so the palette no longer offers `ScoreFusion`, `ScoreIntersection` or the patchcore score and gate nodes; the cuvis-ai built-ins replace them. The built-in and onnx manifests list the nodes added in cuvis-ai 0.22.7 to 0.22.10, and sam3 lists `SAM31TextPropagation`. Regenerated with `scripts/regenerate_catalog.py --tag v0.22.10`.
+- The bundled catalog follows cuvis-ai v0.22.10 (was v0.22.6), regenerated with `scripts/regenerate_catalog.py --tag v0.22.10`. rfdetr, steervit and patchcore pin the plugin releases that dropped their copies of cuvis-ai built-ins: rfdetr v0.6.0 (adds `RFDETRMapMetric`; without `ScoreFusion`, `ScoreIntersection` and `FixedPCAProjection`), steervit v0.4.0 (`SteerViTExtractor` only) and patchcore v0.5.1 (`PatchCoreDetector` only). A saved pipeline that names one of the removed classes loads with an unknown placeholder node; cuvis-ai's `migrate-plugin-nodes` rewrites it to the built-ins. The built-in manifest adds `DecisionOutcomeOverlay` and `BandCrosstalkCorrector`, and `KMeansClusterer` and `GaussianMixtureClusterer` take their fit mask on `fit_mask` (was `mask`), so a saved pipeline that wires the old name loads with that connection dropped and reported. sam3 adds `SAM31TextPropagation` and the `sam3.1` weights row; the onnx manifest only moves its pin to v0.22.10.
 
 ## 0.6.0 - 2026-11-10
 
