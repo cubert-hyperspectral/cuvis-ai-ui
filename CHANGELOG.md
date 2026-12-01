@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The bundled catalog follows cuvis-ai v0.22.10 (was v0.22.6). rfdetr, steervit and patchcore pin the plugin releases that dropped their copies of cuvis-ai built-ins: rfdetr v0.6.0 (with `RFDETRMapMetric`), steervit v0.4.0 (`SteerViTExtractor` only) and patchcore v0.5.1 (`PatchCoreDetector` only), so the palette no longer offers `ScoreFusion`, `ScoreIntersection` or the patchcore score and gate nodes; the cuvis-ai built-ins replace them. The built-in and onnx manifests list the nodes added in cuvis-ai 0.22.7 to 0.22.10, and sam3 lists `SAM31TextPropagation`. Regenerated with `scripts/regenerate_catalog.py --tag v0.22.10`.
+
 ## 0.6.0 - 2026-11-10
 
 - The installer can install the Cuvis SDK 3.6.1, which reading .cu3s / .cu3 cubes needs. With the local server option it offers the SDK when the machine has none, an older one or one without its `cuvis.dll`, downloads it from the SDK's GitHub release, checks its SHA-256 and installs it behind the administrator prompt. `installer/cuvis_sdk.iss` pins the release; `installer/update_cuvis_sdk.py` moves the pin.

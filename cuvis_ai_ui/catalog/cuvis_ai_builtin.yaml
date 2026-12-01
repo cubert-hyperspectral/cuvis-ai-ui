@@ -9,7 +9,7 @@
 name: cuvis_ai_builtin
 package_name: cuvis-ai
 repo: https://github.com/cubert-hyperspectral/cuvis-ai.git
-tag: "v0.22.6"
+tag: "v0.22.10"
 capabilities:
 - class_name: cuvis_ai.node.anomaly.deep_svdd.DeepSVDDCenterTracker
   category: transform
@@ -456,6 +456,33 @@ capabilities:
       optional: false
       description: RGB frames with mask overlay [B, H, W, 3] in [0, 1]
   doc_summary: Alpha-blend a coloured mask overlay onto RGB frames.
+- class_name: cuvis_ai.node.anomaly_visualization.DecisionOutcomeOverlay
+  category: visualizer
+  tags: [anomaly, mask, onnx, rgb]
+  icon_svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#9A5DD4\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <rect x=\"8\" y=\"10\" width=\"48\" height=\"44\" rx=\"2\"/>\n  <path d=\"M14 44l10-12 8 6 12-16\"/>\n  <circle cx=\"14\" cy=\"44\" r=\"1.5\" fill=\"#9A5DD4\" stroke=\"none\"/>\n  <circle cx=\"24\" cy=\"32\" r=\"1.5\" fill=\"#9A5DD4\" stroke=\"none\"/>\n  <circle cx=\"32\" cy=\"38\" r=\"1.5\" fill=\"#9A5DD4\" stroke=\"none\"/>\n  <circle cx=\"44\" cy=\"22\" r=\"1.5\" fill=\"#9A5DD4\" stroke=\"none\"/>\n</svg>\n"
+  input_specs:
+    rgb_image:
+      dtype: float32
+      shape: [-1, -1, -1, 3]
+      optional: false
+      description: RGB frames [B, H, W, 3] in [0, 1]
+    decisions:
+      dtype: bool
+      shape: [-1, -1, -1, 1]
+      optional: false
+      description: Binary decisions [B, H, W, 1]
+    targets:
+      dtype: bool
+      shape: [-1, -1, -1, 1]
+      optional: true
+      description: Ground-truth mask [B, H, W, 1]; without it every decision is a false alarm
+  output_specs:
+    rgb_image:
+      dtype: float32
+      shape: [-1, -1, -1, 3]
+      optional: false
+      description: RGB frames [B, H, W, 3] in [0, 1] with the outcome colours blended in
+  doc_summary: Paint each pixel's detection outcome (hit, false alarm, miss) onto RGB frames.
 - class_name: cuvis_ai.node.anomaly_visualization.RGBAnomalyMask
   category: visualizer
   tags: [anomaly, evaluation, mask, rgb]
@@ -2256,7 +2283,7 @@ capabilities:
   doc_summary: Per-channel normalization to ``[0, 1]`` for BHWC data of any channel count.
 - class_name: cuvis_ai.node.normalization.PerPixelUnitNorm
   category: transform
-  tags: [normalization, numpy, preprocessing]
+  tags: [normalization, numpy, onnx, preprocessing]
   icon_svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#6FAE5C\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <path d=\"M52 26a20 20 0 0 0-36 0\"/>\n  <path d=\"M52 16v10h-10\"/>\n  <path d=\"M12 38a20 20 0 0 0 36 0\"/>\n  <path d=\"M12 48v-10h10\"/>\n</svg>\n"
   input_specs:
     data:
@@ -2270,7 +2297,7 @@ capabilities:
       shape: [-1, -1, -1, -1]
       optional: false
       description: Normalized output tensor
-  doc_summary: Per-pixel mean-centering and L2 normalization across channels.
+  doc_summary: Per-pixel L2 normalization across channels, with or without mean-centering.
 - class_name: cuvis_ai.node.normalization.SigmoidNormalizer
   category: transform
   tags: [normalization, numpy, preprocessing]
@@ -3054,6 +3081,23 @@ capabilities:
       optional: false
       description: Standardized cube, same shape and layout as the input
   doc_summary: Subtract a mean and divide by a standard deviation along a chosen axis.
+- class_name: cuvis_ai.node.pretreatments.crosstalk.BandCrosstalkCorrector
+  category: transform
+  tags: [calibration, hyperspectral, learnable, onnx, preprocessing, torch]
+  icon_svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" stroke=\"#6FAE5C\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <path d=\"M52 26a20 20 0 0 0-36 0\"/>\n  <path d=\"M52 16v10h-10\"/>\n  <path d=\"M12 38a20 20 0 0 0 36 0\"/>\n  <path d=\"M12 48v-10h10\"/>\n</svg>\n"
+  input_specs:
+    cube:
+      dtype: float32
+      shape: [-1, -1, -1, -1]
+      optional: false
+      description: Hyperspectral cube [B, H, W, C]
+  output_specs:
+    cube:
+      dtype: float32
+      shape: [-1, -1, -1, -1]
+      optional: false
+      description: Crosstalk-corrected cube, same shape as the input
+  doc_summary: Apply a learned square band-mixing matrix to every pixel spectrum.
 - class_name: cuvis_ai.node.channel_selector.EVISelector
   category: transform
   tags: [dim_reduction, hyperspectral, numpy, preprocessing]
@@ -3507,11 +3551,11 @@ capabilities:
       shape: [-1, -1, -1, -1]
       optional: false
       description: Input hyperspectral cube [B, H, W, C]
-    mask:
+    fit_mask:
       dtype: int32
       shape: [-1, -1, -1]
       optional: true
-      description: Optional foreground mask [B, H, W]; when connected the fit uses only pixels where mask > 0 (inference still labels every pixel).
+      description: Optional foreground mask [B, H, W]; when connected the fit uses only pixels where fit_mask > 0 (inference still labels every pixel). Not named `mask`, the batch key of the loaders' annotation mask, which a pipeline would route here.
   output_specs:
     class_mask:
       dtype: int32
@@ -3523,6 +3567,11 @@ capabilities:
       shape: [-1, -1, -1, 1]
       optional: false
       description: Euclidean distance to the assigned centroid [B, H, W, 1]
+    spectral_signature:
+      dtype: float32
+      shape: [-1, 1, 1, -1]
+      optional: false
+      description: Fitted cluster centroids [K, 1, 1, C], in the reference layout SpectralAngleMapper.spectral_signature reads, so they can be wired in directly as spectral angle references.
   doc_summary: Partition pixel spectra into ``n_clusters`` groups by nearest centroid.
 - class_name: cuvis_ai.node.clustering.gmm.GaussianMixtureClusterer
   category: model
@@ -3534,11 +3583,11 @@ capabilities:
       shape: [-1, -1, -1, -1]
       optional: false
       description: Input hyperspectral cube [B, H, W, C]
-    mask:
+    fit_mask:
       dtype: int32
       shape: [-1, -1, -1]
       optional: true
-      description: Optional foreground mask [B, H, W]; when connected the fit uses only pixels where mask > 0 (inference still labels every pixel).
+      description: Optional foreground mask [B, H, W]; when connected the fit uses only pixels where fit_mask > 0 (inference still labels every pixel). Not named `mask`, the batch key of the loaders' annotation mask, which a pipeline would route here.
   output_specs:
     class_mask:
       dtype: int32
