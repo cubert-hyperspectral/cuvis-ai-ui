@@ -39,6 +39,15 @@ from .node_adapter import CuvisNodeAdapter, NodeRegistry
 from .port_helpers import create_input_port, create_output_port
 
 
+#: Inputs cuvis-ai renamed, per class: old name -> new name. A saved pipeline may still
+#: connect the old name; the load draws that connection to the new port when the class
+#: declares the new name and not the old one, so saving it again keeps the wiring.
+_RENAMED_INPUTS: dict[str, dict[str, str]] = {
+    "cuvis_ai.node.clustering.kmeans.KMeansClusterer": {"mask": "fit_mask"},
+    "cuvis_ai.node.clustering.gmm.GaussianMixtureClusterer": {"mask": "fit_mask"},
+}
+
+
 def _inferred_port_spec(is_input: bool) -> PortSpec:
     """Spec for a port known only from the pipeline's connections.
 
@@ -225,14 +234,16 @@ class PipelineSerializer:
             if node:
                 node_map[node.name()] = node
 
+        connections = self._follow_renamed_inputs(
+            pipeline_config.connections, name_to_class_path, node_map
+        )
+
         # Create connections, then compare what the graph shows with the YAML:
         # a connect call can succeed and still drop an earlier edge (a second
         # source on a single-connection input replaces the first).
-        for conn_config in pipeline_config.connections:
+        for conn_config in connections:
             self._create_connection([conn_config.source, conn_config.target], node_map, graph)
-        self.last_missing_connections = self._missing_connections(
-            pipeline_config.connections, node_map
-        )
+        self.last_missing_connections = self._missing_connections(connections, node_map)
         self._load_failed_connections = len(self.last_missing_connections)
 
         # Auto-layout positions every loaded node, spaced by its own size.
@@ -395,6 +406,52 @@ class PipelineSerializer:
         if added:
             node.view.draw_node()
         return added
+
+    def _follow_renamed_inputs(
+        self,
+        connections: list[ConnectionConfig],
+        name_to_class_path: dict[str, str],
+        node_map: dict[str, CuvisNodeAdapter],
+    ) -> list[ConnectionConfig]:
+        """Point connections at a renamed input (see ``_RENAMED_INPUTS``) to its new name.
+
+        The class is resolved through the registry, so a bare class name or a package
+        export finds its entry too. A connection moves only when the node's class
+        declares the new name and not the old one (a catalog from before the rename
+        keeps the old port) and the pipeline does not already connect the new name
+        (that connection stays, and the old one is reported as not drawn). Each moved
+        connection is named in :attr:`last_load_warnings`.
+        """
+        scope = self._plugin_scope()
+        wired = {conn.target for conn in connections}
+        result = []
+        moved = []
+        for conn in connections:
+            tgt = self._parse_connection_string(conn.target)
+            if tgt is not None:
+                name, kind, port = tgt
+                class_path = name_to_class_path.get(name, "")
+                resolved = self.node_registry.resolve_class_path(class_path, scope) or class_path
+                new = _RENAMED_INPUTS.get(resolved, {}).get(port)
+                node = node_map.get(name)
+                target = f"{name}.inputs.{new}"
+                if (
+                    kind == "inputs"
+                    and new
+                    and node
+                    and target not in wired
+                    and node.get_input(new)
+                    and not node.get_input(port)
+                ):
+                    moved.append(f"{conn.target} -> {target}")
+                    conn = conn.model_copy(update={"target": target})
+            result.append(conn)
+        if moved:
+            self.last_load_warnings.append(
+                "Connections moved to renamed inputs (saving keeps the new names): "
+                + ", ".join(moved)
+            )
+        return result
 
     def _missing_connections(
         self,

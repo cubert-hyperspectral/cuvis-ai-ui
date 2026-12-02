@@ -349,3 +349,86 @@ def test_to_config_core_builtin_needs_no_plugin(graph):
 
     assert saved["plugins"] == ["p"]
     assert not any("owning plugin" in w for w in serializer.last_load_warnings)
+
+
+KMEANS = "cuvis_ai.node.clustering.kmeans.KMeansClusterer"
+GMM = "cuvis_ai.node.clustering.gmm.GaussianMixtureClusterer"
+
+
+@pytest.mark.parametrize("cls", [KMEANS, GMM])
+def test_a_connection_to_the_renamed_clusterer_mask_moves_to_fit_mask(graph, cls):
+    """cuvis-ai renamed the clusterers' fit mask input from mask to fit_mask. A saved
+    pipeline that still connects mask keeps that connection, now on fit_mask, so
+    saving it again does not drop the foreground mask from the fit."""
+    infos = [_info("p.Src", outputs=["cube", "mask"]), _info(cls, inputs=["cube", "fit_mask"])]
+    config = _config(
+        [("src", "p.Src"), ("cluster", cls)],
+        [("src.outputs.cube", "cluster.inputs.cube"), ("src.outputs.mask", "cluster.inputs.mask")],
+    )
+    serializer = _load(graph, infos, config)
+
+    assert ("src", "mask", "cluster", "fit_mask") in _edges(graph)
+    assert serializer.last_missing_connections == []
+    assert any(
+        "cluster.inputs.mask" in w and "fit_mask" in w for w in serializer.last_load_warnings
+    )
+    targets = [c["target"] for c in serializer.to_config(graph)["connections"]]
+    assert "cluster.inputs.fit_mask" in targets
+    assert "cluster.inputs.mask" not in targets
+
+
+def test_a_clusterer_that_still_declares_mask_keeps_its_connection(graph):
+    """Against a catalog from before the rename, mask is the class's own port."""
+    infos = [_info("p.Src", outputs=["mask"]), _info(KMEANS, inputs=["cube", "mask"])]
+    config = _config(
+        [("src", "p.Src"), ("cluster", KMEANS)], [("src.outputs.mask", "cluster.inputs.mask")]
+    )
+    serializer = _load(graph, infos, config)
+
+    assert _edges(graph) == {("src", "mask", "cluster", "mask")}
+    assert serializer.last_load_warnings == []
+
+
+def test_a_mask_input_of_another_class_is_not_renamed(graph):
+    """Only the clusterers' input moved; any other class's broken mask connection
+    stays reported as missing."""
+    infos = [_info("p.Src", outputs=["mask"]), _info("p.Sink", inputs=["fit_mask"])]
+    config = _config(
+        [("src", "p.Src"), ("sink", "p.Sink")], [("src.outputs.mask", "sink.inputs.mask")]
+    )
+    serializer = _load(graph, infos, config)
+
+    assert serializer.last_missing_connections == ["src.outputs.mask -> sink.inputs.mask"]
+
+
+@pytest.mark.parametrize("cls", [KMEANS, GMM])
+def test_a_bare_clusterer_class_name_also_moves_mask_to_fit_mask(graph, cls):
+    """A hand-written pipeline may name the class by its bare name; the registry
+    resolves it, and the renamed input follows."""
+    bare = cls.rsplit(".", 1)[-1]
+    infos = [_info("p.Src", outputs=["mask"]), _info(cls, inputs=["cube", "fit_mask"])]
+    config = _config(
+        [("src", "p.Src"), ("cluster", bare)], [("src.outputs.mask", "cluster.inputs.mask")]
+    )
+    serializer = _load(graph, infos, config)
+
+    assert _edges(graph) == {("src", "mask", "cluster", "fit_mask")}
+    assert serializer.last_missing_connections == []
+
+
+def test_a_direct_fit_mask_connection_wins_over_a_stale_mask_one(graph):
+    """A pipeline that already connects fit_mask keeps that connection; the stale
+    mask connection is reported as not drawn instead of replacing it."""
+    infos = [_info("p.Src", outputs=["mask", "fg"]), _info(KMEANS, inputs=["cube", "fit_mask"])]
+    config = _config(
+        [("src", "p.Src"), ("cluster", KMEANS)],
+        [
+            ("src.outputs.fg", "cluster.inputs.fit_mask"),
+            ("src.outputs.mask", "cluster.inputs.mask"),
+        ],
+    )
+    serializer = _load(graph, infos, config)
+
+    assert _edges(graph) == {("src", "fg", "cluster", "fit_mask")}
+    assert serializer.last_missing_connections == ["src.outputs.mask -> cluster.inputs.mask"]
+    assert not any("renamed inputs" in w for w in serializer.last_load_warnings)
