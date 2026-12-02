@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The bundled catalog follows cuvis-ai v0.22.10 (was v0.22.6), regenerated with `scripts/regenerate_catalog.py --tag v0.22.10`. rfdetr, steervit and patchcore pin the plugin releases that dropped their copies of cuvis-ai built-ins: rfdetr v0.6.0 adds `RFDETRMapMetric` and the optional `ema_outputs` output of `RFDETRTrainable` and drops `ScoreFusion`, `ScoreIntersection` and `FixedPCAProjection`; steervit v0.4.0 keeps only `SteerViTExtractor` (no `JointPercentileStretch`, `ImageTiler` or `GridStitcher`); patchcore v0.5.1 keeps only `PatchCoreDetector` and lists no weights. sam3 moves from v0.5.3 to v0.6.1: it adds `SAM31TextPropagation` and the `sam3.1` weights row, and `weight_name` picks between the two rows (`sam3` stays the default). The built-in manifest adds `DecisionOutcomeOverlay`, `BandCrosstalkCorrector` and the `spectral_signature` output of `KMeansClusterer`, adds the `onnx` tag to `PerPixelUnitNorm`, and renames the fit mask input of `KMeansClusterer` and `GaussianMixtureClusterer` from `mask` to `fit_mask`. The onnx manifest only moves its pin.
+- A saved pipeline that names a class the plugins dropped loads with an unknown placeholder node. cuvis-ai's `migrate-plugin-nodes` rewrites such a pipeline to the built-ins, except `ScoreFusion` in `gmean` or `wmean` mode (`gmean` is its default) and `MaskPersistence`, which has no built-in; those are rewritten by hand.
+- A saved pipeline that connects a clusterer's old `mask` input loads with that connection moved to `fit_mask`, and the load warnings name it. Before, the load reported the connection as not drawn, and saving the pipeline dropped it, so a later fit used every pixel.
+
 ## 0.6.0 - 2026-11-10
 
 - The installer can install the Cuvis SDK 3.6.1, which reading .cu3s / .cu3 cubes needs. With the local server option it offers the SDK when the machine has none, an older one or one without its `cuvis.dll`, downloads it from the SDK's GitHub release, checks its SHA-256 and installs it behind the administrator prompt. `installer/cuvis_sdk.iss` pins the release; `installer/update_cuvis_sdk.py` moves the pin.
