@@ -27,6 +27,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 CATALOG_FILES = sorted(get_catalog_dir().glob("*.yaml")) + sorted(get_catalog_dir().glob("*.yml"))
 
+# Hugging Face mirrors that need approved access.
+GATED_MIRRORS = {"cubert-gmbh/adaclip", "cubert-gmbh/clip"}
+
 
 def test_catalog_lives_inside_the_package():
     # A wheel install has no repo root, so the catalog must ship under cuvis_ai_ui/.
@@ -62,6 +65,19 @@ def test_each_manifest_validates_and_pins_a_release(path):
     manifest = parse_plugin_manifest(yaml.safe_load(path.read_text(encoding="utf-8")))
     assert getattr(manifest, "repo", None), f"{path.name} has no git repo source"
     assert getattr(manifest, "tag", None), f"{path.name} pins no tag"
+
+
+def test_no_bundled_weights_row_points_at_a_gated_mirror():
+    # The server downloads registry rows anonymously, so a row on a mirror that needs
+    # approved access fails for every user without it. cuvis-ai leaves these rows out of
+    # its adaclip manifest; a regeneration from a tag before that change brings them back.
+    rows = [
+        f"{path.name}: {row['name']}"
+        for path in CATALOG_FILES
+        for row in yaml.safe_load(path.read_text(encoding="utf-8")).get("weights") or []
+        if row.get("repo_id") in GATED_MIRRORS
+    ]
+    assert rows == [], f"weights rows on gated mirrors: {rows}"
 
 
 def test_default_entries_are_bundled_one_per_file():
