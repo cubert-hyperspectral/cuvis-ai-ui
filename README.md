@@ -1,6 +1,9 @@
-![image](https://github.com/cubert-hyperspectral/cuvis.sdk/blob/main/branding/logo/banner.png?raw=true)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/cubert-hyperspectral/cuvis.sdk/main/branding/logo/banner_dark.png">
+  <img alt="Cubert banner" src="https://raw.githubusercontent.com/cubert-hyperspectral/cuvis.sdk/main/branding/logo/banner.png">
+</picture>
 
-# Cuvis.AI UI
+# CUVIS.AI UI
 
 [![CI][ci-badge]][ci-link]
 [![codecov][cov-badge]][cov-link]
@@ -11,13 +14,13 @@
 [cov-badge]: https://img.shields.io/codecov/c/github/cubert-hyperspectral/cuvis-ai-ui?style=flat-square&logo=codecov&logoColor=white
 [cov-link]: https://codecov.io/gh/cubert-hyperspectral/cuvis-ai-ui
 
-Visual pipeline editor for [cuvis-ai](https://github.com/cubert-hyperspectral/cuvis-ai). Build, edit, and manage hyperspectral processing pipelines through a drag-and-drop interface connected to a cuvis-ai-core gRPC server.
+Visual pipeline editor for [CUVIS.AI](https://github.com/cubert-hyperspectral/cuvis-ai). Build, edit, and manage hyperspectral processing pipelines through a drag-and-drop interface connected to a `cuvis-ai-core` gRPC server.
 
 ## Features
 
 - Drag-and-drop pipeline editor with type-safe node connections
 - Node palette with search and categorized browsing, filled with the nodes of every
-  released cuvis-ai plugin (bundled catalog)
+  released `cuvis-ai` plugin (bundled catalog)
 - Pipeline folders: open a folder and step through its pipelines in the Pipelines dock
 - Property editor with dynamic parameter forms
 - Load/save pipeline YAML files
@@ -30,7 +33,7 @@ Visual pipeline editor for [cuvis-ai](https://github.com/cubert-hyperspectral/cu
 
 - Python 3.11
 - [uv](https://docs.astral.sh/uv/) package manager
-- [cuvis-ai-core](https://github.com/cubert-hyperspectral/cuvis-ai-core) gRPC server
+- [`cuvis-ai-core`](https://github.com/cubert-hyperspectral/cuvis-ai-core) gRPC server
 
 ### Install and Run
 
@@ -40,7 +43,7 @@ cd cuvis-ai-ui
 uv sync --all-extras
 ```
 
-Start the [cuvis-ai-core](https://github.com/cubert-hyperspectral/cuvis-ai-core) gRPC server (in a separate terminal):
+Start the [`cuvis-ai-core`](https://github.com/cubert-hyperspectral/cuvis-ai-core) gRPC server (in a separate terminal):
 
 ```bash
 cd path/to/cuvis-ai-core
@@ -78,7 +81,7 @@ up), and a cancelled plugin registration leaves the palette empty until **Tools 
 The palette lists the nodes of every registered plugin manifest. The UI registers, in this
 order, with a later manifest of the same name replacing an earlier one:
 
-1. the bundled catalog in `cuvis_ai_ui/catalog/`: the released plugin manifests of cuvis-ai
+1. the bundled catalog in `cuvis_ai_ui/catalog/`: the released plugin manifests of `cuvis-ai`
    (see its `README.md` for the tag),
 2. plugins added in **Tools > Manage Plugins** (`plugins.json`),
 3. the `*.yaml` manifests in the app's `plugins/` folder in the config directory,
@@ -86,7 +89,7 @@ order, with a later manifest of the same name replacing an earlier one:
 5. the `plugins/` subfolder of the open pipelines folder.
 
 A plugin disabled in the Plugin Manager stays disabled whichever folder supplies it. Manifests
-are bare plugin manifests as in cuvis-ai's `cuvis_ai/configs/plugins/`; a relative local `path:`
+are bare plugin manifests as in `cuvis-ai`'s `cuvis_ai/configs/plugins/`; a relative local `path:`
 is resolved against the manifest file. Registering a manifest is metadata only: the server builds
 the palette entries from its `capabilities` and installs the plugin only when a pipeline that
 uses it runs. Opening another folder or changing plugins starts a fresh server session, so
@@ -94,13 +97,13 @@ plugins from the previous folder are gone.
 
 ## Windows Installer
 
-A standalone Windows installer can be built that ships the UI as a frozen PyInstaller bundle and the cuvis-ai-core source. Heavy runtime dependencies (PyTorch CUDA 12.8, FFmpeg, Graphviz, etc.) install at **install-time** via `uv sync` and direct downloads — keeping the installer ~150 MB and the build ~3 minutes.
+A standalone Windows installer can be built that ships the UI as a frozen PyInstaller bundle and the `cuvis-ai-core` source. Heavy runtime dependencies (PyTorch CUDA 12.8, FFmpeg, Graphviz, etc.) install at **install-time** via `uv sync` and direct downloads — keeping the installer ~150 MB and the build ~3 minutes.
 
 ### Prerequisites for building
 
 - [Inno Setup](https://jrsoftware.org/isinfo.php) 6.3 or newer
-- cuvis-ai-core checked out as a sibling at `..\..\cuvis-ai-core\cuvis-ai-core\`
-- A populated cuvis-ai-ui venv (`uv sync --extra dev`)
+- `cuvis-ai-core` checked out as a sibling at `..\..\cuvis-ai-core\cuvis-ai-core\`
+- A populated `cuvis-ai-ui` venv (`uv sync --extra dev`)
 
 ### Build
 
@@ -112,25 +115,25 @@ Output: `installer\Output\cuvis-ai-ui-setup-<version>.exe` (~150 MB)
 
 ### What the installer does at install time
 
-The Inno Setup wizard exposes a checkbox **"Install the local cuvis-ai-core gRPC server (~3 GB download)"** under "Server runtime:". Uncheck it if the user only wants the UI (e.g. to connect to a remote server). When checked, `installer\bootstrap.ps1` runs at the end of Inno Setup and does what the [cuvis-ai install guide](https://cubert-hyperspectral.github.io/cuvis-ai-docs-revision/user-guide/installation/) tells a developer to do, in one shot:
+The Inno Setup wizard exposes a checkbox **"Install the local cuvis-ai-core gRPC server (~3 GB download)"** under "Server runtime:". Uncheck it if the user only wants the UI (e.g. to connect to a remote server). When checked, `installer\bootstrap.ps1` runs at the end of Inno Setup and does what the [CUVIS.AI install guide](https://cubert-hyperspectral.github.io/cuvis-ai-docs-revision/user-guide/installation/) tells a developer to do, in one shot:
 
 1. Installs `uv` if not on PATH (`irm https://astral.sh/uv/install.ps1 | iex`).
-2. Copies the shipped cuvis-ai-core source to `%LOCALAPPDATA%\Cubert GmbH\Cuvis.AI UI\server\source\`. The source has no `.git`; `build.bat` wrote its version into its `pyproject.toml` (setuptools-scm `fallback_version`), so this install and every environment the server later builds from the source resolve it.
-3. `uv venv --python 3.11` at `%LOCALAPPDATA%\Cubert GmbH\Cuvis.AI UI\server-venv\`, then `uv sync` against the source: cuvis-ai-core, torch CUDA 12.8 (via `[tool.uv.sources]`), cuvis-ai-schemas and their dependencies.
+2. Copies the shipped `cuvis-ai-core` source to `%LOCALAPPDATA%\Cubert GmbH\Cuvis.AI UI\server\source\`. The source has no `.git`; `build.bat` wrote its version into its `pyproject.toml` (setuptools-scm `fallback_version`), so this install and every environment the server later builds from the source resolve it.
+3. `uv venv --python 3.11` at `%LOCALAPPDATA%\Cubert GmbH\Cuvis.AI UI\server-venv\`, then `uv sync` against the source: `cuvis-ai-core`, torch CUDA 12.8 (via `[tool.uv.sources]`), `cuvis-ai-schemas` and their dependencies.
 4. `uv pip install pystray` for the tray icon.
 5. Downloads FFmpeg LGPL shared + Graphviz portable into `{app}\ffmpeg\` and `{app}\graphviz\`.
 
 Logs go to `%LOCALAPPDATA%\Cubert GmbH\Cuvis.AI UI\bootstrap.log`. The bootstrap is idempotent — re-running it (e.g. via the **Setup local server** Start Menu shortcut after opting out at install time) reuses the existing venv, skips already-downloaded binaries, and only does work that's missing.
 
-### Cuvis SDK
+### CUVIS.SDK
 
-The local server reads `.cu3s` / `.cu3` cubes through the cuvis-ai-dataloader plugin, which needs the Cuvis SDK installed on the machine. Under the server option the wizard offers **Install the Cuvis SDK <version>** when the machine has no SDK, an older one, or one whose `cuvis.dll` is missing from the `CUVIS` folder, and ticks it. The installer then downloads the SDK's Windows installer from its [GitHub release](https://github.com/cubert-hyperspectral/cuvis.sdk/releases), checks it against the release's SHA-256 and runs it silently; Windows asks for administrator rights for that step only. If the download fails or the prompt is declined, the UI still installs and a message links to <https://sdk.cuvis.ai/>. A newer SDK series on the machine (for example 3.7 against a 3.6 pin) is left as it is, with a warning.
+The local server reads `.cu3s` / `.cu3` cubes through the `cuvis-ai-dataloader` plugin, which needs the CUVIS.SDK installed on the machine. Under the server option the wizard offers **Install the Cuvis SDK <version>** when the machine has no SDK, an older one, or one whose `cuvis.dll` is missing from the `CUVIS` folder, and ticks it. The installer then downloads the SDK's Windows installer from its [GitHub release](https://github.com/cubert-hyperspectral/cuvis.sdk/releases), checks it against the release's SHA-256 and runs it silently; Windows asks for administrator rights for that step only. If the download fails or the prompt is declined, the UI still installs and a message links to <https://sdk.cuvis.ai/>. A newer SDK series on the machine (for example 3.7 against a 3.6 pin) is left as it is, with a warning.
 
 - Silent installs (`/VERYSILENT`) with the server option install the SDK too; add `/MERGETASKS="!installserver\cuvissdk"` to skip it.
 - `/FORCESDK` offers the SDK even when the machine has the pinned version (repair).
 - A UI started before the SDK was installed still gives the server it starts the machine's `CUVIS`. So does a UI whose own `CUVIS` folder has no `cuvis.dll`, when the machine's folder has one.
 
-`installer\cuvis_sdk.iss` pins the release: version, asset, URL, SHA-256 and size. Keep the version in the `cuvis-il` range of the cuvis-ai-dataloader tag that `cuvis_ai_ui\catalog\cuvis_ai_dataloader.yaml` pins, and move it with:
+`installer\cuvis_sdk.iss` pins the release: version, asset, URL, SHA-256 and size. Keep the version in the `cuvis-il` range of the `cuvis-ai-dataloader` tag that `cuvis_ai_ui\catalog\cuvis_ai_dataloader.yaml` pins, and move it with:
 
 ```powershell
 uv run python installer\update_cuvis_sdk.py 3.6.1
@@ -155,11 +158,11 @@ Put the manifest in the app's `plugins/` folder (or a pipelines folder's `plugin
 | Component | Bundled in installer? | Notes |
 | --- | --- | --- |
 | Cuvis.AI UI | yes | PyInstaller `dist\cuvis-ui\` |
-| cuvis-ai-core gRPC server (incl. PyTorch CUDA 12.8) | installed at install time | `bootstrap.ps1` creates the per-user `server-venv` from the shipped core source (tag in `.cuvis-ai-core-version`) |
+| `cuvis-ai-core` gRPC server (incl. PyTorch CUDA 12.8) | installed at install time | `bootstrap.ps1` creates the per-user `server-venv` from the shipped core source (tag in `.cuvis-ai-core-version`) |
 | FFmpeg (shared, LGPL) | yes | `{app}\ffmpeg\bin` — torchcodec / `ToVideoNode` use it |
 | Graphviz | yes | `{app}\graphviz\bin` — `pipeline.visualize(format="png"/"svg")` uses `dot` |
-| cuvis-ai plugin catalog | yes | `cuvis_ai_ui\catalog\`: the released plugin manifests; each plugin lands in a per-pipeline cached environment when a pipeline that uses it runs |
-| Cuvis SDK (C shared library for `.cu3s` / `.cu3` I/O) | downloaded at install time when ticked | Machine-wide, from its GitHub release (`installer\cuvis_sdk.iss`); see [Cuvis SDK](#cuvis-sdk). Only needed to read cubes; drawing and editing pipelines works without it. |
+| `cuvis-ai` plugin catalog | yes | `cuvis_ai_ui\catalog\`: the released plugin manifests; each plugin lands in a per-pipeline cached environment when a pipeline that uses it runs |
+| CUVIS.SDK (C shared library for `.cu3s` / `.cu3` I/O) | downloaded at install time when ticked | Machine-wide, from its GitHub release (`installer\cuvis_sdk.iss`); see [CUVIS.SDK](#cuvissdk). Only needed to read cubes; drawing and editing pipelines works without it. |
 
 ## Configuration
 
