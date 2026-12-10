@@ -3,7 +3,7 @@
   <img alt="Cubert banner" src="https://raw.githubusercontent.com/cubert-hyperspectral/cuvis.sdk/main/branding/logo/banner.png">
 </picture>
 
-# Cuvis.AI UI
+# CUVIS.AI UI
 
 [![CI][ci-badge]][ci-link]
 [![codecov][cov-badge]][cov-link]
@@ -125,9 +125,9 @@ The Inno Setup wizard exposes a checkbox **"Install the local cuvis-ai-core gRPC
 
 Logs go to `%LOCALAPPDATA%\Cubert GmbH\Cuvis.AI UI\bootstrap.log`. The bootstrap is idempotent — re-running it (e.g. via the **Setup local server** Start Menu shortcut after opting out at install time) reuses the existing venv, skips already-downloaded binaries, and only does work that's missing.
 
-### Cuvis SDK
+### CUVIS.SDK
 
-The local server reads `.cu3s` / `.cu3` cubes through the cuvis-ai-dataloader plugin, which needs the Cuvis SDK installed on the machine. Under the server option the wizard offers **Install the Cuvis SDK <version>** when the machine has no SDK, an older one, or one whose `cuvis.dll` is missing from the `CUVIS` folder, and ticks it. The installer then downloads the SDK's Windows installer from its [GitHub release](https://github.com/cubert-hyperspectral/cuvis.sdk/releases), checks it against the release's SHA-256 and runs it silently; Windows asks for administrator rights for that step only. If the download fails or the prompt is declined, the UI still installs and a message links to <https://sdk.cuvis.ai/>. A newer SDK series on the machine (for example 3.7 against a 3.6 pin) is left as it is, with a warning.
+The local server reads `.cu3s` / `.cu3` cubes through the cuvis-ai-dataloader plugin, which needs the CUVIS.SDK installed on the machine. Under the server option the wizard offers **Install the Cuvis SDK <version>** when the machine has no SDK, an older one, or one whose `cuvis.dll` is missing from the `CUVIS` folder, and ticks it. The installer then downloads the SDK's Windows installer from its [GitHub release](https://github.com/cubert-hyperspectral/cuvis.sdk/releases), checks it against the release's SHA-256 and runs it silently; Windows asks for administrator rights for that step only. If the download fails or the prompt is declined, the UI still installs and a message links to <https://sdk.cuvis.ai/>. A newer SDK series on the machine (for example 3.7 against a 3.6 pin) is left as it is, with a warning.
 
 - Silent installs (`/VERYSILENT`) with the server option install the SDK too; add `/MERGETASKS="!installserver\cuvissdk"` to skip it.
 - `/FORCESDK` offers the SDK even when the machine has the pinned version (repair).
@@ -162,7 +162,7 @@ Put the manifest in the app's `plugins/` folder (or a pipelines folder's `plugin
 | FFmpeg (shared, LGPL) | yes | `{app}\ffmpeg\bin` — torchcodec / `ToVideoNode` use it |
 | Graphviz | yes | `{app}\graphviz\bin` — `pipeline.visualize(format="png"/"svg")` uses `dot` |
 | cuvis-ai plugin catalog | yes | `cuvis_ai_ui\catalog\`: the released plugin manifests; each plugin lands in a per-pipeline cached environment when a pipeline that uses it runs |
-| Cuvis SDK (C shared library for `.cu3s` / `.cu3` I/O) | downloaded at install time when ticked | Machine-wide, from its GitHub release (`installer\cuvis_sdk.iss`); see [Cuvis SDK](#cuvis-sdk). Only needed to read cubes; drawing and editing pipelines works without it. |
+| CUVIS.SDK (C shared library for `.cu3s` / `.cu3` I/O) | downloaded at install time when ticked | Machine-wide, from its GitHub release (`installer\cuvis_sdk.iss`); see [CUVIS.SDK](#cuvissdk). Only needed to read cubes; drawing and editing pipelines works without it. |
 
 ## Configuration
 
